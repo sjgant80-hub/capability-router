@@ -1,0 +1,80 @@
+{
+ "name": "Capability Router",
+ "title": "Capability Router · say the job, get the exact tools",
+ "light": true,
+ "description": "Type a job in plain words. Capability Router picks the exact set of tools for it, out of 127, and proves no job falls through a gap.",
+ "eyebrow": "Capability Router",
+ "h1": "Say the job. <em>Get the exact tools.</em>",
+ "sub": "Type a job in plain words. It picks the right set of tools out of 127, and proves that no job can fall through a gap.",
+ "button": "Try a job",
+ "go": "#glass-wrap",
+ "claim": "Every job has an address. <b>Every address has its tools.</b>",
+ "use": "Type your own job. <b>It routes as you press.</b>",
+ "stats": [
+  {
+   "n": "127",
+   "lab": "different kinds of job, each with <b>its own set of tools</b>.",
+   "src": "router.mjs",
+   "what": "the router"
+  },
+  {
+   "n": "0",
+   "lab": "gaps. The check on this page walks <b>all 127</b> and shows you.",
+   "src": "#gate",
+   "what": "the live check"
+  },
+  {
+   "n": "19",
+   "lab": "tests guard the choice.",
+   "src": "router.test.mjs",
+   "what": "the tests"
+  }
+ ],
+ "glass": [
+  "id=\"task\""
+ ],
+ "titles": {},
+ "css": ".legacy .grid{display:grid;gap:14px}.legacy .card{background:#08141f}",
+ "tool": "",
+ "copy": true,
+ "steps": [
+  "Type a job in plain words, such as “prove the receipt then store it”.",
+  "Press Route. You see the tools it picked and what each one does.",
+  "Copy the result, or pick the stages by hand."
+ ],
+ "stack": [
+  {
+   "name": "Prove",
+   "line": "Shows the work is right."
+  },
+  {
+   "name": "Own",
+   "line": "Keeps it yours."
+  },
+  {
+   "name": "Shape",
+   "line": "Turns it into what you need."
+  },
+  {
+   "name": "Carry",
+   "line": "Moves it where it goes."
+  },
+  {
+   "name": "Remember",
+   "line": "Keeps it for next time."
+  },
+  {
+   "name": "Run",
+   "line": "Does the job."
+  },
+  {
+   "name": "Connect",
+   "line": "Joins it to everything else."
+  }
+ ],
+ "record": [
+  "<b>24 tools</b> are on the list. 7 run by themselves, 9 wait for the owner’s key on purpose, and 8 are <span class=\"wait\">started by hand</span>.",
+  "<b>The gap check</b> runs live on this page, over all 127.",
+  "<b>The seven stages</b> come from Thomas Frumkin’s MACCubeFACE lattice."
+ ]
+}

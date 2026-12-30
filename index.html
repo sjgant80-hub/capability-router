@@ -1,78 +1,240 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
-<title>Capability Router</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="A deterministic capability router over the estate's real organs: describe a task, get the exact set of organs it needs, with a coverage gate that proves no task falls through a gap. Kernel-backed and witness-gated.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Capability Router · say the job, get the exact tools</title>
+<meta name="description" content="Type a job in plain words. Capability Router picks the exact set of tools for it, out of 127, and proves no job falls through a gap.">
 <meta name="theme-color" content="#0b0e14">
 <style>
-  :root{--bg:#f6f8fb;--panel:#fff;--panel2:#eef2f8;--ink:#0d1520;--muted:#5a6675;--faint:#8b95a4;--line:#e2e8f0;--accent:#2f6fed;--accent2:#7048e8;--accent-ink:#fff;--ok:#0c9463;--warn:#d9880a;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,system-ui,sans-serif;--mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;--maxw:980px;--r:14px}
-  @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#080b11;--panel:#111722;--panel2:#161d2a;--ink:#e8eef6;--muted:#8d99a9;--faint:#5b6675;--line:#1f2836;--accent:#5c8cff;--accent2:#9775fa;--accent-ink:#080b11;--ok:#2fbd85;--warn:#e6a23c}}
-  :root[data-theme=dark]{--bg:#080b11;--panel:#111722;--panel2:#161d2a;--ink:#e8eef6;--muted:#8d99a9;--faint:#5b6675;--line:#1f2836;--accent:#5c8cff;--accent2:#9775fa;--accent-ink:#080b11;--ok:#2fbd85;--warn:#e6a23c}
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
-  a{color:var(--accent)}
-  code{font-family:var(--mono);font-size:.88em;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:.05em .35em}
-  h1{font-size:clamp(1.9rem,5vw,2.7rem);letter-spacing:-.03em;margin:.3rem 0;font-weight:850}
-  .eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
-  header{padding:52px 0 18px}
-  header p.lead{color:var(--muted);font-size:1.04rem;max-width:74ch}
-  .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
-  .badge{font-family:var(--mono);font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:.3rem .72rem;background:var(--panel)}
-  .badge b{color:var(--ok)}
-  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
-  @media(max-width:760px){.grid{grid-template-columns:1fr}}
-  section{padding:14px 0}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
-  .card h2{font-size:1.05rem;margin:0 0 .6rem}
-  .card p.hint{color:var(--muted);font-size:.86rem;margin:0 0 12px}
-  input[type=text]{width:100%;font-family:var(--sans);font-size:.95rem;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink)}
-  .btn{padding:.55rem 1rem;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-size:.9rem;font-weight:600;cursor:pointer;font-family:var(--sans);margin-top:10px}
-  .btn:hover{filter:brightness(1.08)}
-  .stagegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  @media(max-width:520px){.stagegrid{grid-template-columns:1fr}}
-  .stage{display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer;font-size:.9rem;user-select:none}
-  .stage input{accent-color:var(--accent);width:16px;height:16px}
-  .stage b{font-family:var(--mono);font-size:.78rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
-  .out{margin-top:14px}
-  .pill{display:inline-block;font-family:var(--mono);font-size:.74rem;padding:.24rem .6rem;border-radius:20px;border:1px solid var(--line);background:var(--panel2);margin:0 5px 6px 0;color:var(--muted)}
-  .pill.stage{color:var(--accent);border-color:color-mix(in oklab,var(--accent) 40%,var(--line))}
-  .pill.organ{color:var(--ink)}
-  .pill.auto{color:var(--ok);border-color:color-mix(in oklab,var(--ok) 45%,var(--line));font-weight:600}
-  .pill.walled{color:var(--warn);border-color:color-mix(in oklab,var(--warn) 45%,var(--line));font-weight:600}
-  .addr{font-family:var(--mono);font-size:.82rem;color:var(--faint);margin-top:6px}
-  .err{color:var(--warn);font-size:.88rem;font-family:var(--mono)}
-  .gate{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-  .gate .dot{width:14px;height:14px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in oklab,var(--ok) 22%,transparent)}
-  .gate .verdict{font-weight:800;font-size:1.05rem}
-  .stat{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px}
-  .stat b{display:block;font-size:1.5rem;font-weight:850;font-variant-numeric:tabular-nums}
-  .stat span{color:var(--muted);font-size:.75rem}
-  .theme{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:.8rem;float:right;margin-top:14px}
-  footer{padding:30px 0;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);margin-top:24px}
+/* house.css — the AI Native house standard: one token sheet, one kit. Every page is built from these and nothing else.
+   HERO · RECEIPTS · THE STACK · THE GLASS · HONEST EXPANDER. The law of the page: the loudest true number leads, every
+   caveat waits behind a click, and no section is prose. Fonts are the house's three faces, served from the page. */
+@font-face{font-family:'Fraunces';src:url('vendor/fonts/fraunces/files/fraunces-latin-full-italic.woff2') format('woff2');font-weight:100 900;font-style:italic;font-display:swap}
+@font-face{font-family:'Fraunces';src:url('vendor/fonts/fraunces/files/fraunces-latin-full-normal.woff2') format('woff2');font-weight:100 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Hanken Grotesk';src:url('vendor/fonts/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'JetBrains Mono';src:url('vendor/fonts/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2') format('woff2');font-weight:100 800;font-display:swap}
+:root{color-scheme:dark;--bg:#02070c;--bg2:#060e18;--panel:#081320;--ink:#e9f2f6;--soft:#aebecb;--muted:#6f8698;--cyan:#49e8c8;--cyan-dim:#1f6a60;--gold:#ffcf6a;--red:#ff6b6b;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.055);--display:'Fraunces',Georgia,serif;--sans:'Hanken Grotesk',system-ui,-apple-system,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;--gut:max(20px,env(safe-area-inset-left,0px));--gutr:max(20px,env(safe-area-inset-right,0px))}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{line-height:1.5;font-size:16px}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;border-radius:4px}
+.wrap{max-width:1080px;margin:0 auto;padding-left:var(--gut);padding-right:var(--gutr)}
+.mono{font-family:var(--mono)}
+em{font-style:italic;font-family:var(--display);font-weight:600}
+code{font:500 .88em var(--mono);color:var(--cyan);overflow-wrap:anywhere}
+.pass{color:var(--cyan)}.fail{color:var(--red)}.pend{color:var(--gold)}.dim{color:var(--muted)}
+
+/* HERO: the crystal behind the headline */
+.hero{position:relative;min-height:100vh;min-height:100svh;display:flex;align-items:center;overflow:hidden;background:radial-gradient(120% 90% at 70% 18%,#0a1826 0%,var(--bg) 58%)}
+#crystal{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+.hero-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(2,7,12,.78) 0%,rgba(2,7,12,.34) 46%,rgba(2,7,12,0) 70%),radial-gradient(130% 110% at 50% 42%,transparent 50%,rgba(2,6,12,.7) 100%)}
+.hero .wrap{position:relative;z-index:2;width:100%;padding-block:12vh;pointer-events:none}
+.hero .wrap>*{pointer-events:auto}
+.eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.34em;text-transform:uppercase;color:var(--muted);margin:0}
+h1{font-family:var(--display);font-weight:400;font-size:clamp(44px,9vw,104px);line-height:.98;letter-spacing:-.02em;margin:18px 0 0;text-wrap:balance;max-width:14ch}
+h1 em{color:var(--cyan)}
+.sub{font-size:clamp(16px,2.3vw,21px);color:var(--soft);max-width:46ch;margin:26px 0 0;line-height:1.55}
+.cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:38px}
+.btn{display:inline-flex;align-items:center;gap:9px;font-family:var(--mono);font-size:13.5px;letter-spacing:.02em;padding:13px 20px;min-height:46px;border-radius:999px;text-decoration:none;transition:.18s ease;white-space:nowrap;cursor:pointer;border:1px solid transparent;background:none;color:var(--ink)}
+.btn.primary{background:var(--cyan);color:#021310;font-weight:700}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px -12px var(--cyan)}
+.btn.ghost{border-color:var(--line)}
+.btn.ghost:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn:disabled{opacity:.5;cursor:default;transform:none}
+.facet{position:absolute;z-index:3;left:var(--gut);bottom:22px;font:500 12px/1.5 var(--mono);color:var(--soft);max-width:min(560px,calc(100vw - 40px));min-height:18px;pointer-events:none}
+.facet b{color:var(--ink);font-weight:500}
+
+/* SECTIONS */
+section{position:relative;z-index:2}
+.pad{padding-block:clamp(72px,11vh,140px)}
+.alt{background:linear-gradient(180deg,var(--bg),#040b14);border-top:1px solid var(--line2)}
+.deep{background:var(--bg2);border-top:1px solid var(--line2);border-bottom:1px solid var(--line2)}
+.kline{font-family:var(--mono);font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--cyan);margin:0 0 20px}
+.claim{font-family:var(--display);font-weight:400;font-size:clamp(30px,5.2vw,58px);line-height:1.05;letter-spacing:-.015em;text-wrap:balance;max-width:20ch;margin:0}
+.claim b{font-weight:600}
+.claim em{color:var(--cyan)}
+.lede{color:var(--soft);font-size:clamp(15px,1.9vw,18px);line-height:1.6;max-width:52ch;margin:26px 0 0}
+.lede b{color:var(--ink);font-weight:600}
+
+/* RECEIPTS: the number is the hero */
+/* a receipt's number is sized by its own column (cqi), so a long before→after never pushes a receipt off the page:
+   by default a number of up to 11 characters fits; a row of short numbers (7 or fewer) may be marked .loud */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:64px;border-top:1px solid var(--line);padding-top:48px}
+.stats.loud{--fit:21cqi}
+.stat{min-width:0;container-type:inline-size}
+.stat .n{font-family:var(--mono);font-weight:700;font-size:clamp(30px,4.2vw,56px);font-size:clamp(30px,var(--fit,14.2cqi),76px);line-height:1;letter-spacing:-.02em;white-space:nowrap}
+.stat .n .was{color:var(--muted)}.stat .n .arrow{color:var(--cyan-dim);padding:0 .12em}.stat .n .now{color:var(--cyan)}.stat .n .bad{color:var(--red)}.stat .n .wait{color:var(--gold)}
+.stat .lab{color:var(--soft);font-size:14px;margin-top:16px;line-height:1.5;max-width:28ch}
+.stat .lab b{color:var(--ink);font-weight:600}
+.src{display:inline-block;font:500 11px/1 var(--mono);letter-spacing:.06em;color:var(--muted);text-decoration:none;margin-top:10px;border-bottom:1px dotted var(--muted);padding-bottom:2px}
+.src:hover{color:var(--cyan);border-color:var(--cyan)}
+.wins{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:42px}
+.win{border:1px solid var(--line2);border-radius:16px;padding:26px 22px;background:var(--panel)}
+.win .wn{font-family:var(--mono);font-weight:700;font-size:clamp(26px,3.6vw,42px);color:var(--cyan);letter-spacing:-.02em;line-height:1;white-space:nowrap}
+.win .wn .of{color:var(--muted)}
+.win .wl{color:var(--soft);font-size:13px;margin-top:12px;line-height:1.5}
+
+/* CARDS */
+.acts{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+.acts.two{grid-template-columns:repeat(2,1fr)}
+.act{position:relative;display:flex;flex-direction:column;background:linear-gradient(180deg,var(--panel),#050c15);border:1px solid var(--line2);border-radius:18px;padding:28px 24px 24px;text-decoration:none;transition:.2s ease;overflow:hidden}
+a.act:hover,.act.lift:hover{border-color:var(--cyan);transform:translateY(-4px);box-shadow:0 24px 60px -34px #000}
+.act::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,0%),rgba(73,232,200,.10),transparent 60%)}
+.act:hover::before{opacity:1}
+.act .num{font-family:var(--mono);font-size:12px;letter-spacing:.22em;color:var(--muted)}
+.act h3{font-family:var(--display);font-weight:500;font-size:26px;letter-spacing:-.01em;margin:14px 0 0}
+.act p{color:var(--soft);font-size:14.5px;line-height:1.55;margin:10px 0 0;flex:1}
+.act .go{font-family:var(--mono);font-size:12.5px;color:var(--cyan);margin-top:18px;display:inline-flex;gap:7px;align-items:center}
+
+/* THE STACK: one line per layer */
+.stack{margin-top:44px;border:1px solid var(--line2);border-radius:18px;overflow:hidden;background:#040b13}
+.srow{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;border-top:1px solid var(--line2);padding:16px 22px;transition:.16s}
+.srow:first-child{border-top:none}
+.srow:hover{background:#08141f}
+.srow .d{font-family:var(--mono);font-size:12px;color:var(--cyan);letter-spacing:.12em}
+.srow .nm{display:flex;gap:6px 14px;align-items:baseline;flex-wrap:wrap;min-width:0}
+.srow .nm b{font-family:var(--display);font-weight:500;font-size:19px}
+.srow .nm span{color:var(--soft);font-size:14px;min-width:0;overflow-wrap:anywhere}
+.srow.red .d{color:var(--red)}.srow.gold .d{color:var(--gold)}
+.tag{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.tag.off{color:var(--muted);border:1px solid var(--line)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.spark{display:block;width:100%;max-width:520px;height:64px;margin:12px 0 0}
+.tag.cy{color:var(--cyan);border:1px solid rgba(73,232,200,.32)}
+.tag.gd{color:var(--gold);border:1px solid rgba(255,207,106,.34);animation:breathe 2.4s ease-in-out infinite}
+.tag.rd{color:var(--red);border:1px solid rgba(255,107,107,.4)}
+/* in a stack row the words are soft; a verdict tag keeps its own colour there, so a failure reads red */
+.srow .nm .tag.off{color:var(--muted)}.srow .nm .tag.cy{color:var(--cyan)}.srow .nm .tag.gd{color:var(--gold)}.srow .nm .tag.rd{color:var(--red)}
+@keyframes breathe{50%{opacity:.55}}
+
+/* THE GLASS: it runs here, on the visitor's own device */
+.glass{margin-top:44px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(180deg,#07121d,#040b13);padding:26px 24px;box-shadow:0 30px 80px -50px #000,inset 0 1px 0 rgba(255,255,255,.04)}
+.glass h3{font-family:var(--display);font-weight:500;font-size:24px;margin:0 0 6px}
+.glass .hint{color:var(--soft);font-size:14px;margin:0 0 16px;max-width:60ch}
+.glass .out{font:500 13px/1.6 var(--mono);color:var(--soft);margin:14px 0 0;min-height:22px}
+.glass textarea,.glass input,.glass select{font:500 13px/1.5 var(--mono);color:var(--ink);background:rgba(2,7,12,.75);border:1px solid var(--line);border-radius:10px;padding:10px 12px;max-width:100%;min-height:42px}
+.glass textarea{width:100%;min-height:128px}
+.glass label{font:500 11px/1.3 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);display:inline-flex;flex-direction:column;gap:5px}
+.row{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.box{border:1px solid var(--line2);border-radius:14px;padding:14px 16px;background:rgba(2,7,12,.5);min-width:0}
+.box h4{font:500 11px/1.3 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+pre{font:500 12.5px/1.55 var(--mono);color:var(--ink);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.wall svg{width:100%;height:auto;display:block}
+.wall rect{cursor:pointer;transition:opacity .15s}
+.wall rect:hover{opacity:.7}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;font:500 11.5px/1.4 var(--mono);color:var(--muted)}
+.key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+/* PROOF + THE HONEST EXPANDER */
+.proof{text-align:center}
+.proof .hl{font-family:var(--display);font-style:italic;font-weight:500;font-size:clamp(38px,8vw,88px);line-height:1;letter-spacing:-.02em;margin:0}
+.proof .hl .a{color:var(--muted)}.proof .hl .b{color:var(--cyan)}
+.proof .sub2{color:var(--soft);margin:24px auto 0;max-width:42ch;font-size:16px}
+.links{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:36px}
+.plink{font-family:var(--mono);font-size:13px;text-decoration:none;color:var(--ink);border:1px solid var(--line);padding:11px 18px;border-radius:999px;transition:.18s;min-height:44px;display:inline-flex;align-items:center}
+.plink:hover{border-color:var(--cyan);color:var(--cyan)}
+details.honest{max-width:680px;margin:22px auto 0;border:1px solid var(--line2);border-radius:14px;background:#040b13;text-align:left}
+details.honest:first-of-type{margin-top:52px}
+details.honest summary{font-family:var(--mono);font-size:12.5px;letter-spacing:.04em;color:var(--muted);padding:16px 20px;cursor:pointer;list-style:none;min-height:48px}
+details.honest summary::-webkit-details-marker{display:none}
+details.honest summary::before{content:"+ ";color:var(--cyan)}
+details.honest[open] summary::before{content:"– "}
+details.honest .in{padding:0 20px 20px;color:var(--soft);font-size:14px;line-height:1.6}
+details.honest .in p{margin:0 0 10px}
+details.honest .in b{color:var(--ink)}
+details.honest .in a{color:var(--cyan)}
+
+footer{border-top:1px solid var(--line2);padding-block:46px;position:relative;z-index:2}
+.frow{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.brand{font-family:var(--display);font-size:22px}
+.taglist{font-family:var(--mono);font-size:12px;color:var(--muted);line-height:1.9;letter-spacing:.02em}
+.taglist span{color:var(--cyan)}
+.fnote{font-family:var(--mono);font-size:11.5px;color:var(--muted);margin-top:14px;letter-spacing:.02em;line-height:1.8}
+.fnote a{color:var(--soft)}
+
+/* MOTION */
+.js .reveal{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s ease}
+.js .reveal.in{opacity:1;transform:none}
+@media(max-width:860px){.acts{grid-template-columns:repeat(2,1fr)}.wins{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.stats{grid-template-columns:1fr;gap:40px}.two{grid-template-columns:1fr}.hero-shade{background:linear-gradient(180deg,rgba(2,7,12,.2) 0%,rgba(2,7,12,.82) 62%)}.hero{align-items:flex-end}.hero .wrap{padding-block:9vh}}
+@media(max-width:680px){.acts,.acts.two{grid-template-columns:1fr}.srow{grid-template-columns:48px minmax(0,1fr);padding:14px 16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.js .reveal{opacity:1;transform:none;transition:none}.tag.gd{animation:none}.btn,.act{transition:none}}
+/* the old page's own styles, for its own content only */
+.legacy{--bg:#f6f8fb;--panel:#fff;--panel2:#eef2f8;--ink:#0d1520;--muted:#5a6675;--faint:#8b95a4;--line:#e2e8f0;--accent:#2f6fed;--accent2:#7048e8;--accent-ink:#fff;--ok:#0c9463;--warn:#d9880a;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,system-ui,sans-serif;--mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;--maxw:980px;--r:14px}
+.legacy{--bg:#080b11;--panel:#111722;--panel2:#161d2a;--ink:#e8eef6;--muted:#8d99a9;--faint:#5b6675;--line:#1f2836;--accent:#5c8cff;--accent2:#9775fa;--accent-ink:#080b11;--ok:#2fbd85;--warn:#e6a23c}
+.legacy .wrap{max-width:var(--maxw);margin:0 auto;padding:0 20px}
+.legacy a{color:var(--accent)}
+.legacy code{font-family:var(--mono);font-size:.88em;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:.05em .35em}
+.legacy .eyebrow{font-family:var(--mono);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.legacy .badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.legacy .badge{font-family:var(--mono);font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radius:20px;padding:.3rem .72rem;background:var(--panel)}
+.legacy .badge b{color:var(--ok)}
+.legacy .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:760px){.legacy .grid{grid-template-columns:1fr}}
+.legacy section{padding:14px 0}
+.legacy .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.legacy .card h2{font-size:1.05rem;margin:0 0 .6rem}
+.legacy .card p.hint{color:var(--muted);font-size:.86rem;margin:0 0 12px}
+.legacy input[type=text]{width:100%;font-family:var(--sans);font-size:.95rem;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);color:var(--ink)}
+.legacy .btn{padding:.55rem 1rem;border-radius:10px;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);font-size:.9rem;font-weight:600;cursor:pointer;font-family:var(--sans);margin-top:10px}
+.legacy .btn:hover{filter:brightness(1.08)}
+.legacy .stagegrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:520px){.legacy .stagegrid{grid-template-columns:1fr}}
+.legacy .stage{display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);cursor:pointer;font-size:.9rem;user-select:none}
+.legacy .stage input{accent-color:var(--accent);width:16px;height:16px}
+.legacy .stage b{font-family:var(--mono);font-size:.78rem;color:var(--accent);text-transform:uppercase;letter-spacing:.04em}
+.legacy .out{margin-top:14px}
+.legacy .pill{display:inline-block;font-family:var(--mono);font-size:.74rem;padding:.24rem .6rem;border-radius:20px;border:1px solid var(--line);background:var(--panel2);margin:0 5px 6px 0;color:var(--muted)}
+.legacy .pill.stage{color:var(--accent);border-color:color-mix(in oklab,var(--accent) 40%,var(--line))}
+.legacy .pill.organ{color:var(--ink)}
+.legacy .pill.auto{color:var(--ok);border-color:color-mix(in oklab,var(--ok) 45%,var(--line));font-weight:600}
+.legacy .pill.walled{color:var(--warn);border-color:color-mix(in oklab,var(--warn) 45%,var(--line));font-weight:600}
+.legacy .addr{font-family:var(--mono);font-size:.82rem;color:var(--faint);margin-top:6px}
+.legacy .err{color:var(--warn);font-size:.88rem;font-family:var(--mono)}
+.legacy .gate{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.legacy .gate .dot{width:14px;height:14px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in oklab,var(--ok) 22%,transparent)}
+.legacy .gate .verdict{font-weight:800;font-size:1.05rem}
+.legacy .gstat{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px}
+.legacy .gstat b{display:block;font-size:1.5rem;font-weight:850;font-variant-numeric:tabular-nums}
+.legacy .gstat span{color:var(--muted);font-size:.75rem}
+.legacy .theme{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:.8rem;float:right;margin-top:14px}
+:root{--panel2:#08141f;--faint:#a9bac7;--accent:#49e8c8;--accent2:#49e8c8;--accent-ink:#eaf3f8;--ok:#49e8c8;--warn:#ffcf6a}
+.legacy{--bg:#040b13;--panel:#08141f;--panel2:#08141f;--ink:#eaf3f8;--muted:#a9bac7;--faint:#a9bac7;--line:rgba(174,190,203,.16);--accent:#49e8c8;--accent2:#49e8c8;--accent-ink:#eaf3f8;--ok:#49e8c8;--warn:#ffcf6a}
+.steps-now{margin:0;padding-left:1.2em;color:var(--soft)}.steps-now li{margin:.4em 0}
+.proof .glass{text-align:left}.proof .claim{margin-inline:auto}.legacy{overflow-wrap:anywhere}.legacy table{max-width:100%}.legacy pre{white-space:pre-wrap}
+.legacy h2,.legacy h3{color:#eaf3f8}
+details.fold{border:1px solid rgba(174,190,203,.14);border-radius:12px;margin:10px 0;background:rgba(8,19,32,.6)}
+details.fold>summary{padding:14px 16px;cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details.fold>.legacy{padding:0 16px 16px;overflow-x:auto}
+.legacy .grid{display:grid;gap:14px}.legacy .card{background:#08141f}
 </style>
-
-<div class="wrap">
-<button class="theme" id="theme" type="button">Theme</button>
-<header>
-  <span class="eyebrow">Capability Router · sovereign</span>
-  <h1>Route a task to the exact organs it needs.</h1>
-  <p class="lead">Seven capability stages — <b>Prove · Own · Shape · Carry · Remember · Run · Connect</b>.
-  A task needs some non-empty combination of them; there are exactly <b>127</b> such combinations, each a
-  stable address. This router maps a need to the precise set of estate organs that serve it — and a
-  <b>coverage gate</b> proves no task falls through a silent gap. It is the routing step of the running
-  body's live dispatcher (<code>dispatch.mjs</code>): a real task is addressed here, then the organs with
-  a handler auto-invoke and the rest are flagged by-hand. Kernel-backed by the witness-gated
-  <code>router.mjs</code>.</p>
-  <div class="badges">
-    <span class="badge">deterministic · <b>witness-gated</b></span>
-    <span class="badge">zero dependencies · runs offline</span>
-    <span class="badge">7 stages · <b id="b-addr">127</b> addresses</span>
+</head>
+<body>
+<main id="top">
+<header class="hero">
+  <canvas id="crystal" role="img" aria-label="A crystal of faces. Each lit face is one part of this build."></canvas>
+  <div class="hero-shade"></div>
+  <div class="wrap hero-in">
+    <p class="eyebrow reveal">Capability Router</p>
+    <h1>Say the job. <em>Get the exact tools.</em></h1>
+    <p class="lede reveal">Type a job in plain words. It picks the right set of tools out of 127, and proves that no job can fall through a gap.</p>
+    <div class="cta"><a class="btn primary" href="#glass-wrap">Try a job</a></div>
   </div>
+  <p class="facet" id="facet" aria-live="polite">Each lit face is one part of it · point at the crystal</p>
 </header>
-
-<section class="grid">
+<section class="pad" id="what-it-did"><div class="wrap">
+  <p class="kline reveal">What it did</p>
+  <h2 class="claim reveal">Every job has an address. <b>Every address has its tools.</b></h2>
+  <div class="stats"><div class="stat reveal"><div class="n">127</div><div class="lab">different kinds of job, each with <b>its own set of tools</b>.</div><a class="src" href="router.mjs">the router</a></div><div class="stat reveal"><div class="n">0</div><div class="lab">gaps. The check on this page walks <b>all 127</b> and shows you.</div><a class="src" href="#gate">the live check</a></div><div class="stat reveal"><div class="n">19</div><div class="lab">tests guard the choice.</div><a class="src" href="router.test.mjs">the tests</a></div></div>
+</div></section>
+<section class="pad proof" id="glass-wrap"><div class="wrap">
+  <p class="kline reveal">Use it now, right here</p>
+  <h2 class="claim reveal">Type your own job. <b>It routes as you press.</b></h2>
+  <div class="glass"><div class="legacy"><section class="grid">
   <div class="card">
     <h2>1 · Describe a task</h2>
     <p class="hint">Plain words. The router reads which capabilities you asked for.</p>
@@ -86,34 +248,65 @@
     <div class="stagegrid" id="stagegrid"></div>
     <div class="out" id="pickOut"></div>
   </div>
-</section>
-
-<section>
+</section></div></div>
+</div></section>
+<section class="pad alt" id="start-here"><div class="wrap">
+  <p class="kline reveal">Start here</p>
+  <ol class="steps-now reveal"><li>Type a job in plain words, such as “prove the receipt then store it”.</li><li>Press Route. You see the tools it picked and what each one does.</li><li>Copy the result, or pick the stages by hand.</li></ol>
+</div></section>
+<section class="pad" id="built-from"><div class="wrap">
+  <p class="kline reveal">How it is built</p>
+  <h2 class="claim reveal">Small cubes that click together. <b>One job each.</b></h2>
+  <div class="stack reveal">
+      <div class="srow"><div class="d">01</div><div class="nm"><b>Prove</b><span>Shows the work is right.</span><span class="tag cy">tested</span></div></div>
+      <div class="srow"><div class="d">02</div><div class="nm"><b>Own</b><span>Keeps it yours.</span><span class="tag cy">tested</span></div></div>
+      <div class="srow"><div class="d">03</div><div class="nm"><b>Shape</b><span>Turns it into what you need.</span><span class="tag cy">tested</span></div></div>
+      <div class="srow"><div class="d">04</div><div class="nm"><b>Carry</b><span>Moves it where it goes.</span><span class="tag cy">tested</span></div></div>
+      <div class="srow"><div class="d">05</div><div class="nm"><b>Remember</b><span>Keeps it for next time.</span><span class="tag cy">tested</span></div></div>
+      <div class="srow"><div class="d">06</div><div class="nm"><b>Run</b><span>Does the job.</span><span class="tag cy">tested</span></div></div>
+      <div class="srow"><div class="d">07</div><div class="nm"><b>Connect</b><span>Joins it to everything else.</span><span class="tag cy">tested</span></div></div></div>
+  <p class="cap" style="margin-top:16px">Powered by the Konomi architecture, created by Thomas Frumkin. DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</p>
+</div></section>
+<section class="pad alt" id="go-deeper"><div class="wrap">
+  <p class="kline reveal">Go deeper</p>
+  <details class="fold"><summary>More about it</summary><div class="legacy"><button class="theme" id="theme" type="button">Theme</button></div></details>
+  <details class="fold"><summary>3 · Coverage gate</summary><div class="legacy"><section>
   <div class="card">
     <h2>3 · Coverage gate</h2>
     <p class="hint">The gate re-runs live in your browser over the real registry.</p>
     <div class="gate" id="gate"></div>
-    <div class="stat" id="gateStat"></div>
+    <div class="gstat" id="gateStat"></div>
   </div>
-</section>
-
-<section>
+</section></div></details>
+  <details class="fold"><summary>The dispatcher's three honest states</summary><div class="legacy"><section>
   <div class="card">
     <h2>The dispatcher's three honest states</h2>
     <p class="hint">Across the running body's registry of 24 organs: 7 run themselves, 9 wait for a human key by design, and 8 are honestly marked to-do. See it — and the whole estate — in the <a href="https://www.ai-nativesolutions.com/explainer.html#film" target="_blank" rel="noopener">90-second film</a>.</p>
     <a href="https://www.ai-nativesolutions.com/explainer.html#film" target="_blank" rel="noopener"><img src="https://www.ai-nativesolutions.com/media/images/dispatcher-three-states.jpg" alt="The dispatcher: 7 run themselves, 9 wait for a human key, 8 honestly to-do" loading="lazy" width="1920" height="1080" style="display:block;width:100%;height:auto;border-radius:10px;margin-top:10px"></a>
   </div>
-</section>
-
-<footer class="wrap">
+</section></div></details>
+  <details class="honest reveal"><summary>The full record</summary><div class="in"><p><b>24 tools</b> are on the list. 7 run by themselves, 9 wait for the owner’s key on purpose, and 8 are <span class="wait">started by hand</span>.</p><p><b>The gap check</b> runs live on this page, over all 127.</p><p><b>The seven stages</b> come from Thomas Frumkin’s MACCubeFACE lattice.</p><div class="legacy">
   <b>Capability Router</b> — the estate's build. The seven-stage / 127-address capability basis is
   <a href="https://github.com/teslasolar/MianoCube" target="_blank" rel="noopener">Thomas Frumkin's MACCubeFACE lattice</a>;
   the router over the estate's own organs, its coverage gate, and this page are the estate's, MIT
   (see <a href="LICENSE" target="_blank" rel="noopener">LICENSE</a> + <a href="NOTICE" target="_blank" rel="noopener">NOTICE</a>).
   Powered by the Konomi architecture, created by Thomas Frumkin. — Kar
-</footer>
-</div>
-
+</div></div></details>
+</div></section>
+<footer><div class="wrap frow">
+  <div><div class="brand">Capability Router</div><div class="fnote">Built by Kar · supplied by <a href="https://www.ai-nativesolutions.com">AI Native Solutions</a><br>Powered by the Konomi architecture, created by Thomas Frumkin.<br>DSI (Distributed Synthetic Intelligence) and GEP by Gary W. Floyd, Lumiea Systems Research Division — ThunderStruck Service LLC.</div></div>
+</div></footer>
+</main>
+<div hidden><header>
+  <span class="eyebrow">Capability Router · sovereign</span>
+  <p><b>Route a task to the exact organs it needs.</b></p>
+  
+  <div class="badges">
+    <span class="badge">deterministic · <b>witness-gated</b></span>
+    <span class="badge">zero dependencies · runs offline</span>
+    <span class="badge">7 stages · <b id="b-addr">127</b> addresses</span>
+  </div>
+</header></div>
 <script type="module">
 import { STAGES, addressOf, stagesOf, route, decompose, coverage } from './router.mjs';
 const $=id=>document.getElementById(id);
@@ -136,7 +329,7 @@ function renderRoute(el, r){
 // Card 1 — text → route → dispatch plan
 // The running body's live dispatcher (claudedidy/dispatch.mjs) places each addressed organ in ONE of three
 // honest states. AUTO = safe organs with a real handler that auto-invoke. WALLED = money / publish /
-// external-irreversible organs that are prepared + queued for Simon's key, never auto-run (BY DESIGN).
+// external-irreversible organs that are prepared + queued for the owner's key, never auto-run (BY DESIGN).
 // Everything else is a safe organ with no handler wired yet (by-hand TODO). Kept in sync with the harness.
 const AUTO=new Set(['witness','acg-assessor','dual-map-gate','fallkit','fall-remember','nested-solid','durable-memory']);
 const WALLED=new Set(['the-wallet','konomium-vault','kcc-mint','fallaccount-engine','fallforge','fall-federate','meshos','mesh-and-pub','signals-feed']);
@@ -149,7 +342,7 @@ function runTask(){
   const auto=r.organs.filter(o=>AUTO.has(o)), walled=r.organs.filter(o=>WALLED.has(o)), todo=r.organs.filter(o=>!AUTO.has(o)&&!WALLED.has(o));
   const wrap=document.createElement('div');wrap.style.marginTop='12px';
   const line=document.createElement('div');line.className='addr';
-  line.textContent='dispatch plan · '+auto.length+' auto-invoked · '+walled.length+' behind Simon’s key · '+todo.length+' by-hand TODO';
+  line.textContent='dispatch plan · '+auto.length+' auto-invoked · '+walled.length+' waiting for the owner’s key · '+todo.length+' started by hand';
   wrap.appendChild(line);
   const row=document.createElement('div');row.style.marginTop='6px';
   for(const o of auto){const p=document.createElement('span');p.className='pill auto';p.textContent='▶ '+o;row.appendChild(p);}
@@ -190,4 +383,6 @@ function runGate(){
 
 runTask(); runPick(); runGate();
 </script>
+<script type="module" src="vendor/house/front.js"></script>
+</body>
 </html>
